@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>D3.js Chart Reproductions (With Transitions/Interactions)</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        body {
+            font-family: sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            background-color: #f4f4f4;
+            gap: 20px;
+            padding-bottom: 50px;
+        }
+        svg {
+            border: 1px solid #ccc;
+            background-color: #ffffff;
+            display: block; /* Helps with layout */
+            margin: auto; /* Center charts in cell */
+            
+            /* ★ MODIFIED: 使SVG响应其容器宽度 */
+            width: 100%;
+            height: auto;
+            max-width: 100%; 
+        }
+
+        /* === Table Styles (★ 已修改为水平布局) === */
+        table {
+            width: 90%; 
+            max-width: 1600px; 
+            margin-top: 20px;
+            margin-bottom: 40px;
+            border-collapse: collapse;
+            table-layout: fixed; 
+        }
+        th, td {
+            border: 1px solid #ccc;
+            padding: 12px;
+            text-align: left;
+            vertical-align: top;
+            font-family: sans-serif;
+            width: 20%; /* ★ ADDED: 5列, 每列20% */
+        }
+        
+        /* ★ MODIFIED: 样式化图表行 (第一行) */
+        tbody tr:first-child td {
+            text-align: center;
+            background-color: #f9f9f9;
+            vertical-align: top;
+        }
+
+        /* ★ MODIFIED: 样式化说明行 (第二行) */
+        tbody tr:last-child td {
+            line-height: 1.5;
+            font-family: 'Courier New', monospace; 
+            font-size: 16px; 
+            background-color: #fdfdfd;
+            word-wrap: break-word; /* Ensure long instructions wrap */
+            vertical-align: top;
+        }
+
+
+        /* === Chart 1 (Math) === */
+        .math-label {
+            font-family: "Times New Roman", serif;
+            font-style: italic;
+            font-size: 24px;
+            /* ★ ADDED: For hover interaction */
+            cursor: default; 
+        }
+        /* ★ ADDED: Style for diagonal lines */
+        .diagonal-line {
+            cursor: pointer;
+        }
+
+
+        /* === Chart 2 (Venn) === */
+        .venn-circle {
+            fill-opacity: 0.5;
+            stroke: black;
+            stroke-width: 1;
+            /* ★ ADDED: For hover interaction */
+            cursor: pointer; 
+        }
+        .venn-label-large, .venn-label-small {
+            font-family: sans-serif;
+            text-anchor: middle;
+            fill: black;
+            /* ★ ADDED: Prevent text from blocking mouse events on circles */
+            pointer-events: none;
+        }
+        .venn-label-large { font-size: 20px; font-weight: bold; }
+        .venn-label-small { font-size: 20px; }
+
+        /* === Chart 3 (Bar) === */
+        .bar-chart-axis .domain, .bar-chart-axis .tick line {
+            stroke: #666;
+            stroke-width: 3px;
+        }
+        .bar-chart-axis text {
+            font-family: "Times New Roman", serif;
+            font-size: 20px; 
+            fill: black;
+        }
+        .bar-chart-axis.x-axis .tick line { display: none; }
+        .bar-chart-axis.top-axis text, .bar-chart-axis.right-axis text { display: none; }
+        .bar-label {
+            font-family: sans-serif;
+            font-size: 16px;
+            text-anchor: middle;
+            fill: black;
+        }
+        .bar-chart-title {
+            font-family: "Times New Roman", serif;
+            font-size: 24px;
+            text-anchor: middle;
+        }
+        /* ★ ADDED: For hover interaction */
+        .bar-solid, .bar-dashed {
+            cursor: pointer;
+        }
+
+        /* === Chart 4 (Density) === */
+        .density-plot-axis .domain {
+            stroke: black;
+            stroke-width: 1;
+        }
+        .density-plot-axis text {
+            font-family: sans-serif;
+            font-size: 14px; 
+            fill: black;
+        }
+        .density-plot-grid .tick line {
+            stroke: #ccc;
+            stroke-opacity: 0.7;
+            stroke-dasharray: "2,2";
+        }
+        .density-plot-grid .domain { display: none; }
+        .density-plot-axis-label {
+            font-family: sans-serif;
+            font-size: 16px;
+            font-weight: bold;
+            text-anchor: middle;
+            fill: black;
+        }
+        .density-plot-legend {
+            font-family: sans-serif;
+            font-size: 16px;
+        }
+        /* ★ ADDED: For legend interaction */
+        .legend-item {
+            cursor: pointer;
+        }
+
+
+        /* === Chart 5 (Step Plot) === */
+        .diag5-axis-line {
+            stroke: black;
+            stroke-width: 2;
+        }
+        .diag5-label {
+            font-family: "Times New Roman", serif;
+            font-style: italic;
+            font-size: 18px;
+             /* ★ ADDED: For hover interaction */
+            cursor: pointer;
+        }
+        .diag5-label-sub {
+            font-size: 12px;
+            font-style: italic;
+        }
+        .diag5-label-plain {
+            font-family: sans-serif;
+            font-size: 16px;
+        }
+        .diag5-plot2-axis .domain {
+            stroke: black;
+            stroke-width: 3;
+        }
+        .diag5-plot2-axis text {
+            font-family: sans-serif;
+            font-size: 16px;
+            fill: black;
+        }
+        .diag5-plot2-axis .tick line {
+            stroke: black;
+            stroke-width: 3;
+        }
+    </style>
+</head>
+<body>
+
+    <h1 style="font-family: sans-serif;">D3.js Chart Reproductions</h1>
+
+    <h2>Summary Table</h2>
+    
+    <table>
+        <thead>
+            <tr>
+                </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><div id="chart1-container"></div></td>
+                <td><div id="chart2-container"></div></td>
+                <td><div id="chart3-container"></div></td>
+                <td><div id="chart4-container"></div></td>
+                <td><div id="chart5-container"></div></td>
+            </tr>
+            <tr>
+                <td>"Use D3.js to reproduce this image, it needs to be almost identical(tips:move mouse to diagonal-line to see highlight.)"</td>
+                <td>"1.Continue reproducing the second image below this one. 2. Pay attention to the location of the number.(tips:move mouse to each part to see highlight.)"</td>
+                <td>"1.Okay, now continue to reproduce the third image. 2. You should add a border for the graph.(tips:move mouse to bars to see highlight.)"</td>
+                <td>"1.Continue reproducing the fourth image. 2. Adjust the shadow location.(tips:move mouse to legend to see highlight.)"</td>
+                <td>"1.Continue reproducing the fifth image. 2.Mind the location of the rectangle. 3. Mind the color of the rectangle.(tips:move mouse to 'high' and 'low' on y axis to see highlight.)"</td>
+            </tr>
+        </tbody>
+    </table>
+    
+    <script>
+        // === 1. Parallelogram Chart ===
+        function createParallelogramChart(containerId, chartData) {
+            // [Code from previous step]
+            const gridUnitSize = 80;
+            const gridWidth = 10;
+            const gridHeight = 5;
+            const margin = { top: 40, right: 40, bottom: 40, left: 40 };
+            const width = gridWidth * gridUnitSize;
+            const height = gridHeight * gridUnitSize;
+            const { vertices, labels: labelData, diagonals } = chartData;
+            const svg = d3.select(containerId).append("svg")
+                // ★ MODIFIED: 使用 viewBox 而不是固定的 width/height
+                .attr("viewBox", `0 0 ${width + margin.left + margin.right} ${height + margin.top + margin.bottom}`)
+                .append("g").attr("transform", `translate(${margin.left}, ${margin.top})`);
+
+            const xScale = d3.scaleLinear().domain([0, gridWidth]).range([0, width]);
+            const yScale = d3.scaleLinear().domain([0, gridHeight]).range([height, 0]);
+            const defs = svg.append("defs");
+            const colorBlue = "#4682B4";
+            const colorTeal = "#008B8B";
+            defs.append("marker").attr("id", `arrow-blue-${containerId}`).attr("viewBox", "0 0 10 10").attr("refX", 8).attr("refY", 5).attr("markerWidth", 6).attr("markerHeight", 6).attr("orient", "auto-start-reverse").append("path").attr("d", "M 0 0 L 10 5 L 0 10 z").attr("fill", colorBlue);
+            defs.append("marker").attr("id", `arrow-teal-${containerId}`).attr("viewBox", "0 0 10 10").attr("refX", 8).attr("refY", 5).attr("markerWidth", 6).attr("markerHeight", 6).attr("orient", "auto-start-reverse").append("path").attr("d", "M 0 0 L 10 5 L 0 10 z").attr("fill", colorTeal);
+            const gridGroup = svg.append("g").attr("class", "grid").attr("stroke", "lightgray").attr("stroke-width", 1.5);
+            gridGroup.selectAll(".vert-line").data(d3.range(gridWidth + 1)).enter().append("line").attr("x1", d => xScale(d)).attr("x2", d => xScale(d)).attr("y1", yScale(0)).attr("y2", yScale(gridHeight));
+            gridGroup.selectAll(".horz-line").data(d3.range(gridHeight + 1)).enter().append("line").attr("x1", xScale(0)).attr("x2", xScale(gridWidth)).attr("y1", d => yScale(d)).attr("y2", d => yScale(d));
+            const lineGenerator = d3.line().x(d => xScale(d.x)).y(d => yScale(d.y));
+            
+            // ★ ADDED: Transition for Parallelogram path
+            const path = svg.append("path")
+                .attr("d", lineGenerator(vertices) + "Z")
+                .attr("fill", "none")
+                .attr("stroke", "black")
+                .attr("stroke-width", 2);
+            
+            const totalLength = path.node().getTotalLength();
+            path.attr("stroke-dasharray", totalLength + " " + totalLength)
+                .attr("stroke-dashoffset", totalLength)
+                .transition()
+                .duration(1500)
+                .ease(d3.easeLinear)
+                .attr("stroke-dashoffset", 0);
+            
+            const dashStyle = "6, 6";
+            
+            // ★ ADDED: Interaction for Diagonal Lines
+            const diagonalLines = svg.append("g");
+            
+            diagonalLines.append("line")
+                .attr("class", "diagonal-line") // Added class
+                .attr("x1", xScale(diagonals.blue.from.x)).attr("y1", yScale(diagonals.blue.from.y))
+                .attr("x2", xScale(diagonals.blue.to.x)).attr("y2", yScale(diagonals.blue.to.y))
+                .attr("stroke", colorBlue).attr("stroke-width", 2).attr("stroke-dasharray", dashStyle)
+                .attr("marker-end", `url(#arrow-blue-${containerId})`)
+                .style("opacity", 0); // Start invisible for transition
+
+            diagonalLines.append("line")
+                .attr("class", "diagonal-line") // Added class
+                .attr("x1", xScale(diagonals.teal.from.x)).attr("y1", yScale(diagonals.teal.from.y))
+                .attr("x2", xScale(diagonals.teal.to.x)).attr("y2", yScale(diagonals.teal.to.y))
+                .attr("stroke", colorTeal).attr("stroke-width", 2).attr("stroke-dasharray", dashStyle)
+                .attr("marker-end", `url(#arrow-teal-${containerId})`)
+                .style("opacity", 0); // Start invisible for transition
+
+            // ★ ADDED: Transition for Diagonal Lines (fade in after path draws)
+            diagonalLines.selectAll("line")
+                .transition()
+                .duration(500)
+                .delay(1500) // After path transition
+                .style("opacity", 0.7); // Fade to normal opacity (a bit transparent)
+
+            // ★ ADDED: Interaction logic for Diagonal Lines
+            diagonalLines.selectAll("line")
+                .on("mouseover", function() {
+                    d3.select(this).transition().duration(200)
+                        .attr("stroke-width", 4)
+                        .style("opacity", 1);
+                })
+                .on("mouseout", function() {
+                    d3.select(this).transition().duration(200)
+                        .attr("stroke-width", 2)
+                        .style("opacity", 0.7);
+                });
+            
+            // ★ ADDED: Transition for Labels (fade in last)
+            const labels = svg.selectAll(".math-label").data(labelData).enter().append("text")
+                .attr("class", "math-label")
+                .attr("x", d => xScale(d.x) + d.x_off)
+                .attr("y", d => yScale(d.y) + d.y_off)
+                .style("text-anchor", d => d.anchor)
+                .style("opacity", 0); // Start invisible
+
+            labels.append("tspan").text(d => d.base);
+            labels.append("tspan").attr("dy", "-0.7em").style("font-size", "0.75em").text(d => d.sup);
+            labels.append("tspan").attr("dx", "-0.6em").attr("dy", "0.8em").style("font-size", "0.75em").text(d => d.sub);
+
+            labels.transition()
+                .duration(500)
+                .delay(2000) // After diagonals
+                .style("opacity", 1);
+        }
+
+        // === 2. Venn Diagram ===
+        function createVennDiagram(containerId) {
+            // [Code from previous step]
+            const vennWidth = 600;
+            const vennHeight = 400;
+            const circleRadius = 110; 
+            const svg = d3.select(containerId).append("svg")
+                // ★ MODIFIED: 使用 viewBox
+                .attr("viewBox", `0 0 ${vennWidth} ${vennHeight}`);
+
+            const circles = [
+                { id: "delete", cx: vennWidth / 2 - 100, cy: vennHeight / 2 + 30, r: circleRadius, color: "#9c88cc" },
+                { id: "replace", cx: vennWidth / 2, cy: vennHeight / 2 - 60, r: circleRadius, color: "#c1a5b8" },
+                { id: "rewrite", cx: vennWidth / 2 + 100, cy: vennHeight / 2 + 30, r: circleRadius, color: "#ead377" }
+            ];
+            
+            // ★ ADDED: Transition for Circles (grow from r=0)
+            svg.selectAll(".venn-circle")
+                .data(circles)
+                .enter()
+                .append("circle")
+                .attr("class", "venn-circle")
+                .attr("cx", d => d.cx)
+                .attr("cy", d => d.cy)
+                .attr("fill", d => d.color)
+                .attr("r", 0) // Start at radius 0
+                .transition()
+                .duration(1000)
+                .delay((d, i) => i * 200) // Stagger start time
+                .ease(d3.easeQuadOut)
+                .attr("r", d => d.r); // Transition to final radius
+
+            // ★ ADDED: Interaction for Circles
+            svg.selectAll(".venn-circle")
+                .on("mouseover", function() {
+                    d3.select(this).transition().duration(150)
+                        .attr("stroke-width", 4)
+                        .style("fill-opacity", 0.3); // Make more transparent to show stroke
+                })
+                .on("mouseout", function() {
+                    d3.select(this).transition().duration(150)
+                        .attr("stroke-width", 1) // Original stroke-width
+                        .style("fill-opacity", 0.5); // Original fill-opacity
+                });
+
+            const outerLabels = [
+                { text: "Delete", x: circles[0].cx - 130, y: circles[0].cy + 100, anchor: 'middle' },
+                { text: "Replace", x: circles[1].cx, y: circles[1].cy - 120, anchor: 'middle' },
+                { text: "Rewrite", x: circles[2].cx + 130, y: circles[2].cy + 100, anchor: 'middle' }
+            ];
+            
+            // ★ ADDED: Transition for Labels (fade in after circles)
+            svg.selectAll(".venn-label-large").data(outerLabels).enter().append("text")
+                .attr("class", "venn-label-large")
+                .attr("x", d => d.x).attr("y", d => d.y)
+                .style("text-anchor", d => d.anchor)
+                .text(d => d.text)
+                .style("opacity", 0)
+                .transition()
+                .duration(500)
+                .delay(1200) // After circles are drawn
+                .style("opacity", 1);
+
+            const innerLabels = [
+                { text: "I", x: 160, y: 230 },   { text: "II", x: 300, y: 100 },  { text: "III", x: 440, y: 230 },
+                { text: "IV", x: 250, y: 180 },  { text: "V", x: 350, y: 180 },   { text: "VI", x: 300, y: 270 },
+                { text: "VII", x: 300, y: 215 }
+            ];
+            
+            // ★ ADDED: Transition for Inner Labels
+            svg.selectAll(".venn-label-small").data(innerLabels).enter().append("text")
+                .attr("class", "venn-label-small")
+                .attr("x", d => d.x).attr("y", d => d.y)
+                .text(d => d.text)
+                .style("opacity", 0)
+                .transition()
+                .duration(500)
+                .delay(1200) // After circles are drawn
+                .style("opacity", 1);
+        }
+
+        // === 3. Bar Chart ===
+        function createBarChart(containerId) {
+            // [Code from previous step]
+            const data = [
+                { category: "BERT", solid: 74.4, dashed: 64.8 },
+                { category: "RoBERTa", solid: 81.9, dashed: 65.5 },
+                { category: "BART", solid: 73.1, dashed: 63.5 }
+            ];
+            const subCategories = ['solid', 'dashed'];
+            const barColors = { solid: "#d4c47f", dashed: "#d4c47f" };
+            const margin = { top: 80, right: 40, bottom: 60, left: 60 };
+            const width = 500 - margin.left - margin.right;
+            const height = 400 - margin.top - margin.bottom;
+            const svg = d3.select(containerId).append("svg")
+                // ★ MODIFIED: 使用 viewBox
+                .attr("viewBox", `0 0 ${width + margin.left + margin.right} ${height + margin.top + margin.bottom}`)
+                .append("g").attr("transform", `translate(${margin.left}, ${margin.top})`);
+            
+            const yScale = d3.scaleLinear().domain([0, 115]).range([height, 0]);
+            const x0Scale = d3.scaleBand().domain(data.map(d => d.category)).range([0, width]).padding(0.3);
+            const x1Scale = d3.scaleBand().domain(subCategories).range([0, x0Scale.bandwidth()]).padding(0.05);
+            const yAxis = d3.axisLeft(yScale).tickValues([0, 100]).tickSize(6).tickPadding(10);
+            svg.append("g").attr("class", "bar-chart-axis y-axis").call(yAxis);
+            const xAxis = d3.axisBottom(x0Scale).tickPadding(10);
+            svg.append("g").attr("class", "bar-chart-axis x-axis").attr("transform", `translate(0, ${height})`).call(xAxis);
+            const topAxis = d3.axisTop(x0Scale).tickValues([]).tickFormat("");
+            svg.append("g").attr("class", "bar-chart-axis top-axis").call(topAxis);
+            const rightAxis = d3.axisRight(yScale).tickValues([]).tickFormat("");
+            svg.append("g").attr("class", "bar-chart-axis right-axis").attr("transform", `translate(${width}, 0)`).call(rightAxis);
+            const groups = svg.selectAll(".group").data(data).enter().append("g").attr("transform", d => `translate(${x0Scale(d.category)}, 0)`);
+            
+            // ★ ADDED: Transition for Solid Bars
+            groups.append("rect")
+                .attr("class", "bar-solid") // Added class
+                .attr("x", x1Scale('solid'))
+                .attr("width", x1Scale.bandwidth())
+                .attr("fill", barColors.solid)
+                .attr("stroke", "#333")
+                .attr("stroke-width", 1.5)
+                .attr("y", yScale(0)) // Start at y=0 (bottom)
+                .attr("height", 0) // Start with height=0
+                .transition() // Begin transition
+                .duration(750)
+                .delay((d, i) => i * 100) // Stagger
+                .attr("y", d => yScale(d.solid)) // End y
+                .attr("height", d => height - yScale(d.solid)); // End height
+
+            // ★ ADDED: Transition for Dashed Bars
+            groups.append("rect")
+                .attr("class", "bar-dashed") // Added class
+                .attr("x", x1Scale('dashed'))
+                .attr("width", x1Scale.bandwidth())
+                .attr("fill", "none")
+                .attr("stroke", barColors.dashed)
+                .attr("stroke-dasharray", "6, 6")
+                .attr("stroke-width", 3)
+                .attr("y", yScale(0)) // Start at y=0
+                .attr("height", 0) // Start with height=0
+                .transition() // Begin transition
+                .duration(750)
+                .delay((d, i) => i * 100 + 100) // Stagger slightly after solid
+                .attr("y", d => yScale(d.dashed)) // End y
+                .attr("height", d => height - yScale(d.dashed)); // End height
+
+            // ★ ADDED: Transition for Labels (fade in after bars)
+            groups.append("text")
+                .attr("class", "bar-label")
+                .attr("x", x1Scale('solid') + x1Scale.bandwidth() / 2)
+                .attr("y", d => yScale(d.solid) - 5)
+                .text(d => d.solid)
+                .style("opacity", 0) // Start invisible
+                .transition()
+                .duration(500)
+                .delay((d, i) => i * 100 + 750) // After bar transition
+                .style("opacity", 1); // Fade in
+
+            groups.append("text")
+                .attr("class", "bar-label")
+                .attr("x", x1Scale('dashed') + x1Scale.bandwidth() / 2)
+                .attr("y", d => yScale(d.dashed) - 5)
+                .text(d => d.dashed)
+                .style("opacity", 0) // Start invisible
+                .transition()
+                .duration(500)
+                .delay((d, i) => i * 100 + 850) // After solid label
+                .style("opacity", 1); // Fade in
+
+            // ★ ADDED: Interaction for Bars
+            svg.selectAll(".bar-solid")
+                .on("mouseover", function() {
+                    d3.select(this).style("fill", d3.color(barColors.solid).darker(0.7));
+                })
+                .on("mouseout", function() {
+                    d3.select(this).style("fill", barColors.solid);
+                });
+
+            svg.selectAll(".bar-dashed")
+                .on("mouseover", function() {
+                    d3.select(this).style("stroke", d3.color(barColors.dashed).darker(1.5));
+                })
+                .on("mouseout", function() {
+                    d3.select(this).style("stroke", barColors.dashed);
+                });
+
+            svg.append("text").attr("class", "bar-chart-title").attr("x", width / 2).attr("y", -30).text("Cross Validation Accuracy (%)");
+        }
+
+        // === 4. 密度图绘制函数 ===
+        function createDensityPlot(containerId) {
+            
+            const margin = { top: 40, right: 40, bottom: 60, left: 80 };
+            const width = 600 - margin.left - margin.right;
+            const height = 400 - margin.top - margin.bottom;
+
+            const svg = d3.select(containerId)
+                .append("svg")
+                // ★ MODIFIED: 使用 viewBox
+                .attr("viewBox", `0 0 ${width + margin.left + margin.right} ${height + margin.top + margin.bottom}`)
+                .append("g")
+                .attr("transform", `translate(${margin.left}, ${margin.top})`);
+            
+            // ... (Data simulation) ...
+            const dist1 = (x) => 0.24 * Math.exp(-0.5 * Math.pow((x - 0.5) / 0.8, 2)); // 黄线
+            const dist2 = (x) => 0.25 * Math.exp(-0.5 * Math.pow((x - 2.0) / 0.8, 2)); // 青线
+            const x_dash_1 = 0.8;
+            const x_dash_2 = 1.3;
+            const xRange = d3.range(-2, 5.01, 0.05); 
+            const areaDataPoints = xRange.map(x => ({
+                x: x,
+                y1: dist1(x),
+                y2: dist2(x),
+                yMin: Math.min(dist1(x), dist2(x))
+            }));
+
+            const xScale = d3.scaleLinear().domain([-2, 5]).range([0, width]);
+            const yScale = d3.scaleLinear().domain([0, 0.35]).range([height, 0]);
+
+            // ... (Grid and Axes) ...
+            const yGrid = d3.axisLeft(yScale)
+                .tickValues([0.05, 0.10, 0.15, 0.20, 0.25, 0.30])
+                .tickSize(-width)
+                .tickFormat("");
+            svg.append("g").attr("class", "density-plot-grid").call(yGrid);
+            const yAxis = d3.axisLeft(yScale).tickFormat(d => d.toFixed(2));
+            svg.append("g").attr("class", "density-plot-axis").call(yAxis);
+            const xAxis = d3.axisBottom(xScale).tickValues([-2, -1, 0, 1, 2, 3, 4, 5]);
+            svg.append("g").attr("class", "density-plot-axis").attr("transform", `translate(0, ${height})`).call(xAxis);
+            svg.append("line")
+                .attr("x1", xScale(-2)).attr("x2", xScale(5))
+                .attr("y1", yScale(0)).attr("y2", yScale(0))
+                .attr("stroke", "black").attr("stroke-width", 1)
+                .attr("stroke-dasharray", "4, 4");
+
+            // === ★ 绘制阴影区域 (with Transitions) ===
+
+            // 1. 绘制原始重叠区域 (原图的灰色阴影)
+            const areaOverlap = d3.area()
+                .x(d => xScale(d.x))
+                .y0(yScale(0))
+                .y1(d => yScale(d.yMin)); // 上限是两条线的最小值
+
+            svg.append("path")
+                .datum(areaDataPoints)
+                .attr("fill", "#909090") // 原始灰色
+                .attr("opacity", 0.7)
+                .attr("d", areaOverlap)
+                .style("opacity", 0) // ★ ADDED: Transition
+                .transition().duration(1000)
+                .style("opacity", 0.7);
+
+            // 2. 绘制 "深灰色" 区域 (请求2)
+            const areaDeepGray = d3.area()
+                .x(d => xScale(d.x))
+                .y0(yScale(0))
+                .y1(d => yScale(d.yMin))
+                .defined(d => d.x >= x_dash_1 && d.x <= x_dash_2); // ★ 仅在虚线之间
+
+            svg.append("path")
+                .datum(areaDataPoints)
+                .attr("fill", "#505050") // 深灰色
+                .attr("opacity", 0.8) // 更不透明
+                .attr("d", areaDeepGray)
+                .style("opacity", 0) // ★ ADDED: Transition
+                .transition().duration(1000)
+                .style("opacity", 0.8);
+
+            // 3. 绘制 "新阴影" 区域 (请求1)
+            const areaNewShadow = d3.area()
+                .x(d => xScale(d.x))
+                .y0(d => yScale(d.y2)) // 下限是青线
+                .y1(d => yScale(d.y1)) // 上限是黄线
+                .defined(d => d.x >= x_dash_1 && d.y1 > d.y2); // ★ 第一条虚线右侧 & 黄线在青线上方
+
+            svg.append("path")
+                .datum(areaDataPoints)
+                .attr("fill", "#CCCCCC") // 浅灰色
+                .attr("opacity", 0.7)
+                .attr("d", areaNewShadow)
+                .style("opacity", 0) // ★ ADDED: Transition
+                .transition().duration(1000)
+                .style("opacity", 0.7);
+
+
+            // 4. 绘制曲线 (在阴影之上)
+            const lineGenerator1 = d3.line()
+                .x(d => xScale(d.x))
+                .y(d => yScale(d.y1));
+            const lineGenerator2 = d3.line()
+                .x(d => xScale(d.x))
+                .y(d => yScale(d.y2));
+
+            // 黄线
+            svg.append("path")
+                .datum(areaDataPoints)
+                .attr("id", "line-p0") // ★ ADDED: ID for interaction
+                .attr("class", "data-line") // ★ ADDED: Class for interaction
+                .attr("fill", "none")
+                .attr("stroke", "#e6af3c")
+                .attr("stroke-width", 3)
+                .attr("d", lineGenerator1)
+                .style("opacity", 0) // ★ ADDED: Transition
+                .transition().duration(1000).delay(500) // After areas
+                .style("opacity", 1);
+
+            // 青线
+            svg.append("path")
+                .datum(areaDataPoints)
+                .attr("id", "line-p1") // ★ ADDED: ID for interaction
+                .attr("class", "data-line") // ★ ADDED: Class for interaction
+                .attr("fill", "none")
+                .attr("stroke", "#3d8b9c")
+                .attr("stroke-width", 3)
+                .attr("d", lineGenerator2)
+                .style("opacity", 0) // ★ ADDED: Transition
+                .transition().duration(1000).delay(500) // After areas
+                .style("opacity", 1);
+
+            // ... (Vertical lines) ...
+            svg.append("line").attr("x1", xScale(x_dash_1)).attr("x2", xScale(x_dash_1)).attr("y1", yScale(0)).attr("y2", yScale(0.35)).attr("stroke", "black").attr("stroke-width", 1.5).attr("stroke-dasharray", "4, 4");
+            svg.append("line").attr("x1", xScale(x_dash_2)).attr("x2", xScale(x_dash_2)).attr("y1", yScale(0)).attr("y2", yScale(0.35)).attr("stroke", "black").attr("stroke-width", 1.5).attr("stroke-dasharray", "4, 4");
+
+            // ... (Axis labels) ...
+            svg.append("text").attr("class", "density-plot-axis-label").attr("x", width / 2).attr("y", height + margin.bottom - 10).text("x");
+            svg.append("text").attr("class", "density-plot-axis-label").attr("transform", "rotate(-90)").attr("x", -height / 2).attr("y", -margin.left + 20).text("Probability Density");
+
+            // ★ ADDED: Interaction for Legend
+            const legend = svg.append("g")
+                .attr("class", "density-plot-legend")
+                .attr("transform", `translate(${width - 250}, ${-10})`);
+            
+            const legendData = [
+                { color: "#e6af3c", text: "p(x, y = 0) * v(x)", id: "line-p0" },
+                { color: "#3d8b9c", text: "p(x, y = 1) * v(x)", id: "line-p1" }
+            ];
+
+            const legendGroups = legend.selectAll(".legend-item")
+                .data(legendData)
+                .enter().append("g")
+                .attr("class", "legend-item")
+                .attr("transform", (d, i) => `translate(0, ${i * 30})`); // Position groups
+
+            legendGroups.append("line")
+                .attr("x1", 0).attr("x2", 30).attr("y1", 0).attr("y2", 0)
+                .attr("stroke", d => d.color).attr("stroke-width", 3);
+            legendGroups.append("text")
+                .attr("x", 40).attr("y", 5)
+                .text(d => d.text);
+
+            legendGroups
+                .on("mouseover", function(e, d) {
+                    // Highlight selected line
+                    svg.select(`#${d.id}`).transition().duration(150).attr("stroke-width", 5);
+                    // Dim the other line
+                    svg.selectAll(".data-line:not(#" + d.id + ")").transition().duration(150).style("opacity", 0.2);
+                })
+                .on("mouseout", function(e, d) {
+                    // Restore selected line
+                    svg.select(`#${d.id}`).transition().duration(150).attr("stroke-width", 3);
+                    // Restore other line
+                    svg.selectAll(".data-line:not(#" + d.id + ")").transition().duration(150).style("opacity", 1);
+                });
+        }
+
+        // === 5. 新的示意图 (替换原图5) ===
+        function createDiagram5(containerId) {
+            
+            const width = 700;
+            const height = 350;
+            const svg = d3.select(containerId)
+                .append("svg")
+                // ★ MODIFIED: 使用 viewBox
+                .attr("viewBox", `0 0 ${width} ${height}`);
+
+            // --- 1. 定义箭头和图案 ---
+            const defs = svg.append("defs");
+            defs.append("marker").attr("id", "arrow-black").attr("viewBox", "0 0 10 10").attr("refX", 8).attr("refY", 5).attr("markerWidth", 6).attr("markerHeight", 6).attr("orient", "auto-start-reverse").append("path").attr("d", "M 0 0 L 10 5 L 0 10 z").attr("fill", "black");
+            const colorPurple = "#800080";
+            defs.append("marker").attr("id", "arrow-purple").attr("viewBox", "0 0 10 10").attr("refX", 8).attr("refY", 5).attr("markerWidth", 6).attr("markerHeight", 6).attr("orient", "auto-start-reverse").append("path").attr("d", "M 0 0 L 10 5 L 0 10 z").attr("fill", colorPurple);
+            const pattern = defs.append("pattern").attr("id", "purple-dots").attr("width", 3).attr("height", 3).attr("patternUnits", "userSpaceOnUse");
+            pattern.append("circle").attr("cx", 1.5).attr("cy", 1.5).attr("r", 0.5).attr("fill", colorPurple);
+
+
+            // --- 2. 左侧图表 (Plot 1) ---
+            const g1 = svg.append("g")
+                .attr("transform", "translate(80, 50)"); // 左侧边距
+            
+            // ★ ADDED: Transition for Plot 1 (Fade in)
+            g1.style("opacity", 0)
+              .transition()
+              .duration(1000)
+              .style("opacity", 1);
+            
+            // ... (Scales and Axes) ...
+            const xScale1 = d3.scaleLinear().domain([0, 1.1]).range([0, 300]);
+            const yScale1 = d3.scaleLinear().domain([0, 3]).range([250, 0]);
+            g1.append("line").attr("class", "diag5-axis-line").attr("x1", xScale1(0)).attr("y1", yScale1(0)).attr("x2", xScale1(0)).attr("y2", yScale1(3)).attr("marker-end", "url(#arrow-black)");
+            g1.append("line").attr("class", "diag5-axis-line").attr("x1", xScale1(0)).attr("y1", yScale1(0)).attr("x2", xScale1(1.1)).attr("y2", yScale1(0)).attr("marker-end", "url(#arrow-black)");
+
+            // ... (Rectangle coordinates) ...
+            const x1_rect = 0.2, x2_rect = 0.4; // 上方实心矩形的 X 范围
+            const y1 = 0.5, y2 = 2.0; // y1是Low p1, y2是High p2
+
+            // 底部紫色填充矩形 (Low p1 到 X轴, 宽度到 x=1)
+            // 1. 浅紫色底色
+            g1.append("rect")
+                .attr("id", "rect-p1-bg") // ★ ADDED: ID for interaction
+                .attr("x", xScale1(0)) 
+                .attr("y", yScale1(y1)) 
+                .attr("width", xScale1(1) - xScale1(0)) 
+                .attr("height", yScale1(0) - yScale1(y1)) 
+                .attr("fill", "#f0ebf9") 
+                .attr("stroke", colorPurple) 
+                .attr("stroke-width", 1.5)
+                .attr("stroke-dasharray", "4 4") 
+                .lower(); 
+
+            // 2. 点状图案
+            g1.append("rect")
+                .attr("id", "rect-p1-dots") // ★ ADDED: ID for interaction
+                .attr("x", xScale1(0)) 
+                .attr("y", yScale1(y1)) 
+                .attr("width", xScale1(1) - xScale1(0)) 
+                .attr("height", yScale1(0) - yScale1(y1)) 
+                .attr("fill", "url(#purple-dots)")
+                .lower();
+
+
+            // 上方实心矩形 (p1 到 p2)
+            // 1. 浅紫色底色
+            g1.append("rect")
+                .attr("id", "rect-p2-bg") // ★ ADDED: ID for interaction
+                .attr("x", xScale1(x1_rect))
+                .attr("y", yScale1(y2))
+                .attr("width", xScale1(x2_rect) - xScale1(x1_rect))
+                .attr("height", yScale1(y1) - yScale1(y2))
+                .attr("fill", "#f0ebf9"); // 浅紫色底色
+            
+            // 3. 描边
+            g1.append("rect")
+                .attr("id", "rect-p2-stroke") // ★ ADDED: ID for interaction
+                .attr("x", xScale1(x1_rect))
+                .attr("y", yScale1(y2))
+                .attr("width", xScale1(x2_rect) - xScale1(x1_rect))
+                .attr("height", yScale1(y1) - yScale1(y2))
+                .attr("fill", "none")
+                .attr("stroke", colorPurple)
+                .attr("stroke-width", 1.5)
+                .attr("stroke-dasharray", "4 4"); 
+                
+            // ... (Dashed rectangle and arrow) ...
+            const x3_dashed = 0.6, x4_dashed = 0.8;
+            g1.append("rect").attr("x", xScale1(x3_dashed)).attr("y", yScale1(y2)).attr("width", xScale1(x4_dashed) - xScale1(x3_dashed)).attr("height", yScale1(y1) - yScale1(y2)).attr("fill", "none").attr("stroke", colorPurple).attr("stroke-width", 1.5).attr("stroke-dasharray", "4 4"); // 确保是虚线
+            g1.append("line").attr("x1", xScale1(0.45)).attr("y1", yScale1( (y1+y2)/2 )).attr("x2", xScale1(0.55)).attr("y2", yScale1( (y1+y2)/2 )).attr("stroke", colorPurple).attr("stroke-width", 1.5).attr("marker-end", "url(#arrow-purple)");
+            
+            // ... (X-Axis labels) ...
+            g1.append("text").attr("class", "diag5-label").attr("x", xScale1(x1_rect)).attr("y", yScale1(0) + 20).text("i/n").style("text-anchor", "middle");
+            g1.append("text").attr("class", "diag5-label").attr("x", xScale1(x2_rect)).attr("y", yScale1(0) + 20).text("(i + \u0394n)/n").style("text-anchor", "middle"); // \u0394 是 Delta
+            g1.append("text").attr("class", "diag5-label").attr("x", xScale1(1)).attr("y", yScale1(0) + 20).text("1").style("text-anchor", "middle");
+
+            // ★ ADDED: Interaction for Y-Axis Labels
+            const label_p1 = g1.append("text").attr("class", "diag5-label").attr("x", -10).attr("y", yScale1(y1) + 5).style("text-anchor", "end")
+                .on("mouseover", function() {
+                    svg.select("#rect-p1-bg").transition().duration(150).attr("fill", "#d1b3e6"); // Darker purple
+                    svg.select("#rect-p1-dots").transition().duration(150).attr("fill", d3.color(colorPurple).darker(1));
+                })
+                .on("mouseout", function() {
+                    svg.select("#rect-p1-bg").transition().duration(150).attr("fill", "#f0ebf9");
+                    svg.select("#rect-p1-dots").transition().duration(150).attr("fill", "url(#purple-dots)");
+                });
+                
+            label_p1.append("tspan").text("(Low) p");
+            label_p1.append("tspan").attr("class", "diag5-label-sub").attr("dy", 5).text("1");
+            
+            const label_p2 = g1.append("text").attr("class", "diag5-label").attr("x", -10).attr("y", yScale1(y2) + 5).style("text-anchor", "end")
+                .on("mouseover", function() {
+                    svg.select("#rect-p2-bg").transition().duration(150).attr("fill", "#d1b3e6");
+                    svg.select("#rect-p2-stroke").transition().duration(150).attr("stroke-width", 3);
+                })
+                .on("mouseout", function() {
+                    svg.select("#rect-p2-bg").transition().duration(150).attr("fill", "#f0ebf9");
+                    svg.select("#rect-p2-stroke").transition().duration(150).attr("stroke-width", 1.5);
+                });
+                
+            label_p2.append("tspan").text("(High) p");
+            label_p2.append("tspan").attr("class", "diag5-label-sub").attr("dy", 5).text("2");
+
+            // ... (Y-Axis tick lines) ...
+            g1.append("line").attr("x1", -5).attr("y1", yScale1(y1)).attr("x2", 5).attr("y2", yScale1(y1)).attr("stroke", "black").attr("stroke-width", 2);
+            g1.append("line").attr("x1", -5).attr("y1", yScale1(y2)).attr("x2", 5).attr("y2", yScale1(y2)).attr("stroke", "black").attr("stroke-width", 2);
+
+
+            // --- 3. 右侧图表 (Plot 2) ---
+            const g2 = svg.append("g")
+                .attr("transform", "translate(450, 50)"); // 移动到右侧
+
+            // ... (Scales and Axes) ...
+            const xScale2 = d3.scaleLinear().domain([0, 1]).range([0, 200]);
+            const yScale2 = d3.scaleLinear().domain([0, 50]).range([250, 0]);
+            const xAxis2 = d3.axisBottom(xScale2).tickValues([0, 0.5, 1]).tickSize(8);
+            g2.append("g").attr("class", "diag5-plot2-axis").attr("transform", `translate(0, ${yScale2(0)})`).call(xAxis2);
+            const yAxis2 = d3.axisLeft(yScale2).tickValues([0, 20, 40]).tickSize(8);
+            g2.append("g").attr("class", "diag5-plot2-axis").call(yAxis2);
+            g2.append("text").attr("class", "diag5-label-plain").attr("x", xScale2(1)).attr("y", yScale2(0) + 40).style("text-anchor", "end").text("position");
+            
+            // ... (Curve data) ...
+            const dataSolid = [ {x: 0.1, y: 36}, {x: 0.3, y: 35}, {x: 0.5, y: 34}, {x: 0.7, y: 31}, {x: 0.9, y: 25} ];
+            const dataDashed = [ {x: 0.1, y: 50}, {x: 0.3, y: 49}, {x: 0.5, y: 47}, {x: 0.7, y: 44}, {x: 0.9, y: 40} ];
+
+            // ... (Line generator) ...
+            const lineGen = d3.line()
+                .x(d => xScale2(d.x))
+                .y(d => yScale2(d.y))
+                .curve(d3.curveBasis); // 使曲线平滑
+
+            // ★ ADDED: Transition for Plot 2 (Draw lines)
+            // Helper function to animate line drawing
+            function drawLine(selection, duration) {
+                selection.each(function() {
+                    const path = d3.select(this);
+                    const totalLength = path.node().getTotalLength();
+                    path
+                        .attr("stroke-dasharray", `${totalLength} ${totalLength}`)
+                        .attr("stroke-dashoffset", totalLength)
+                        .transition()
+                        .duration(duration)
+                        .delay(500) // Start after Plot 1 fades in
+                        .ease(d3.easeLinear)
+                        .attr("stroke-dashoffset", 0);
+                });
+            }
+
+            // 绘制实线
+            g2.append("path")
+                .datum(dataSolid)
+                .attr("fill", "none")
+                .attr("stroke", "#4a934a") // 深绿色
+                .attr("stroke-width", 3)
+                .attr("d", lineGen)
+                .call(drawLine, 1500); // Apply transition
+            
+            // 绘制虚线
+            g2.append("path")
+                .datum(dataDashed)
+                .attr("fill", "none")
+                .attr("stroke", "#c0e0c0") // 浅绿色
+                .attr("stroke-width", 4)
+                .attr("stroke-dasharray", "8 8")
+                .attr("d", lineGen)
+                .call(drawLine, 1500); // Apply transition
+        }
+
+        // === 6. Chart Data ===
+        const chart1Data = {
+            // [Data from previous step]
+            vertices: [
+                { x: 2, y: 2 }, { x: 6, y: 2 }, { x: 7, y: 4 }, { x: 3, y: 4 }
+            ],
+            labels: [
+                { x: 7, y: 4, base: 'e', sup: 'α', sub: '1', x_off: 10, y_off: -15, anchor: 'start' },
+                { x: 3, y: 4, base: 'e', sup: 'α', sub: '2', x_off: -10, y_off: -15, anchor: 'end' },
+                { x: 6, y: 2, base: 'e', sup: 'β', sub: '1', x_off: 10, y_off: 25, anchor: 'start' },
+                { x: 2, y: 2, base: 'e', sup: 'β', sub: '2', x_off: -10, y_off: 25, anchor: 'end' }
+            ],
+            diagonals: {
+                blue: { from: { x: 7, y: 4 }, to: { x: 2, y: 2 } },
+                teal: { from: { x: 3, y: 4 }, to: { x: 6, y: 2 } }
+            }
+        };
+
+        // === 7. Call Functions ===
+        createParallelogramChart("#chart1-container", chart1Data);
+        createVennDiagram("#chart2-container");
+        createBarChart("#chart3-container");
+        createDensityPlot("#chart4-container");
+        createDiagram5("#chart5-container"); 
+        
+    </script>
+
+</body>
+</html>
